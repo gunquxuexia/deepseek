@@ -7,6 +7,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios"
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
+import { Tooltip, Button, Upload } from "antd";
+import {uploadFile} from './uploadFile/uploadFile'
 
 export default function Home() {
 
@@ -19,11 +21,11 @@ export default function Home() {
   const queryClient = useQueryClient()
   const router = useRouter()
 
-  const {user} = useUser()
+  const { user } = useUser()
 
   // Mutations
-  const {mutate: createChat} = useMutation({
-    mutationFn: async() => {
+  const { mutate: createChat } = useMutation({
+    mutationFn: async () => {
       return axios.post('/api/create-chat', {
         title: input,
         model: model
@@ -37,19 +39,31 @@ export default function Home() {
 
   const handleSubmit = () => {
     if (input.trim() === '') {
-      return 
+      return
     }
-    
+
     if (!user) {
       router.push("/sign-in")
-      return 
+      return
     }
 
     createChat()
 
   }
+  // const handleUpload = (file: File) => {
+  //   uploadFile(file)
 
-  
+  // }
+  const beforeUpload = async (file: File) => {
+    try {
+      const url = await uploadFile(file); // 返回外链
+      setInput((prev) => `${prev} [📎文件](${url})`.trim());
+    } catch (e: any) {
+      alert('上传失败：' + e.message);
+    }
+    return Upload.LIST_IGNORE; // 不自动走 Upload 的内置上传
+  };
+
 
   return (
     <div className="h-screen flex flex-col items-center">
@@ -75,6 +89,15 @@ export default function Home() {
                   深度思考(R1)
                 </p>
               </div>
+            </div>
+            <div className="flex items-center justify-center border-2 mr-4 border-black p-1 rounded-full cursor-pointer"
+             
+            >
+              <Tooltip placement="top" title='支持文件上传' arrow>
+                <Upload  beforeUpload={beforeUpload}>
+                  <Button >Click to Upload</Button>
+                </Upload>
+              </Tooltip>
             </div>
             <div className="flex items-center justify-center border-2 mr-4 border-black p-1 rounded-full"
               onClick={handleSubmit}
